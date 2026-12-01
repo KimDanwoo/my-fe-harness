@@ -13,7 +13,8 @@ export function setupNotes(project) {
     notes.push(`@playwright/test가 devDependencies에 없다(자동 설치하지 않았다): ${commands.addDev} @playwright/test  →  ${shell([...commands.playwright, 'install', 'chromium'])}`)
   }
   if (!routes.isFound) notes.push('경로를 자동으로 찾지 못했다: scripts/verify/screens.ts의 ROUTES에 화면 비교할 경로를 채운다.')
-  if (framework === 'other' && !('preview' in scripts)) notes.push('package.json scripts에 preview(빌드 결과를 서빙)가 있어야 서버를 띄울 수 있다.')
+  const isMissingPreviewServer = framework === 'other' && !('preview' in scripts)
+  if (isMissingPreviewServer) notes.push('package.json scripts에 preview(빌드 결과를 서빙)가 있어야 서버를 띄울 수 있다.')
   notes.push('tsconfig.json의 exclude에 scripts/verify 를 추가한다(앱 타입 검사에 섞이지 않게).')
   notes.push('vitest·jest 설정의 exclude에 scripts/verify/** 를 추가한다.')
   notes.push('ESLint의 ignores에 scripts/verify/** 를 추가한다.')
@@ -42,7 +43,7 @@ function screensSection(project) {
     ...codeBlock([`${SCREENS_COMMAND}                    # 기준: HEAD(커밋 안 된 변경을 검증)`, `${SCREENS_COMMAND} --base origin/main   # PR 전체를 검증할 때는 PR의 base`, `${SCREENS_COMMAND} --skip-build         # 방금 빌드했으면 현재 빌드를 건너뜀`]),
     `- 기준 커밋을 \`.verify/base\` 작업 사본에 꺼내 빌드하고(커밋이 같으면 다시 빌드하지 않음), 기준 서버로 "정답" 스크린샷을 찍은 뒤 현재 서버로 같은 화면을 찍어 픽셀 단위로 비교한다. 서버는 \`${server}\` 로 띄운다.`,
     `- 대상: \`scripts/verify/screens.ts\`의 경로 ${routes.list.length}개 × mobile·desktop. 날짜는 고정.`,
-    '- 결과: `.verify/report/index.html` — 다른 화면마다 기준·현재·차이 이미지.',
+    '- 결과: 모든 화면이 같으면 기준 작업 사본(`git worktree`)과 `.verify/`를 지우고 끝난다. 다른 화면이 있거나 중간에 실패하면 남겨 두고(다시 돌릴 때 기준 빌드를 재사용), `.verify/report/index.html`에 다른 화면마다 기준·현재·차이 이미지를 둔다.',
     '- **다른 화면이 나오면 이미지를 직접 열어 본다.** 의도한 변화인지, 깨짐·넘침·겹침인지 판단해 보고에 "의도한 차이" 목록으로 적는다. 판단이 안 서면 사용자에게 묻는다.',
     '- 새 화면·흐름(동적 경로, 입력·로그인 흐름)을 만들었으면 `scripts/verify/screens.ts`·`screens.verify.ts`에 추가한다(검증 범위를 코드와 함께 키운다).',
   ]
@@ -90,7 +91,7 @@ export function renderSkill(project) {
     '',
     '## 메모',
     '',
-    '- `.verify/`는 커밋하지 않는다(.gitignore). 기준 작업 사본은 `git worktree list`에 보인다.',
+    '- `.verify/`는 커밋하지 않는다(.gitignore). 남아 있는 기준 작업 사본은 `git worktree list`에 보인다.',
     '- 기준 빌드에는 `.env`·`.env.local`을 복사해 쓴다. 비밀은 출력하지 않는다.',
     '',
   ].join('\n')

@@ -22,6 +22,7 @@ const PORTS = { base: 3701, current: 3702 };
 const READY_TIMEOUT_MS = 60_000;
 const READY_POLL_MS = 500;
 const SHORT_SHA_LENGTH = 8;
+const CLEANUP_RETRIES = 3;
 const INSTALL_COMMAND = {{INSTALL_COMMAND}};
 const BUILD_COMMAND = {{BUILD_COMMAND}};
 const SERVER_COMMAND = {{SERVER_COMMAND}};
@@ -105,6 +106,63 @@ const stopServer = (server) => {
   }
 };
 
+async function compareScreens() {
+  await Promise.all([waitReady(PORTS.base), waitReady(PORTS.current)]);
+  must(
+    run(
+      [
+        ...PLAYWRIGHT_COMMAND,
+        'test',
+        '-c',
+        PLAYWRIGHT_CONFIG,
+        '--update-snapshots',
+        '--reporter=dot',
+      ],
+      ROOT,
+      { VERIFY_BASE_URL: `http://localhost:${PORTS.base}` },
+    ),
+    '기준 화면 찍기',
+  );
+  return run([...PLAYWRIGHT_COMMAND, 'test', '-c', PLAYWRIGHT_CONFIG], ROOT, {
+    VERIFY_BASE_URL: `http://localhost:${PORTS.current}`,
+  });
+}
+
+function removeVerifyWorkspace() {
+  try {
+    rmSync(VERIFY_DIR, {
+      recursive: true,
+      force: true,
+      maxRetries: CLEANUP_RETRIES,
+    });
+  } catch {
+    return false;
+  }
+  run(['git', 'worktree', 'prune'], ROOT);
+  return true;
+}
+
+function reportPassed(sha) {
+  const isRemoved = removeVerifyWorkspace();
+  console.log(
+    `\n[verify] 기준 ${BASE_REF}(${sha.slice(0, SHORT_SHA_LENGTH)}) 대비: 모든 화면이 기준과 같습니다`,
+  );
+  console.log(
+    isRemoved
+      ? '[verify] 기준 작업 사본과 .verify를 지웠습니다'
+      : `[verify] ${VERIFY_DIR}를 지우지 못했습니다 — 직접 지우고 git worktree prune 하세요`,
+  );
+}
+
+function reportDiffered(sha) {
+  console.log(
+    `\n[verify] 기준 ${BASE_REF}(${sha.slice(0, SHORT_SHA_LENGTH)}) 대비: 기준과 다른 화면이 있습니다 — 리포트에서 차이를 보고 의도한 변화인지 판단하세요`,
+  );
+  console.log(
+    `[verify] 리포트: ${path.join(VERIFY_DIR, 'report', 'index.html')}`,
+  );
+}
+
 async function main() {
   const sha = prepareBase();
   if (!SKIP_BUILD) must(run(BUILD_COMMAND, ROOT), '현재 빌드');
@@ -114,42 +172,13 @@ async function main() {
     startServer(BASE_DIR, PORTS.base),
     startServer(ROOT, PORTS.current),
   ];
-  try {
-    await Promise.all([waitReady(PORTS.base), waitReady(PORTS.current)]);
-    must(
-      run(
-        [
-          ...PLAYWRIGHT_COMMAND,
-          'test',
-          '-c',
-          PLAYWRIGHT_CONFIG,
-          '--update-snapshots',
-          '--reporter=dot',
-        ],
-        ROOT,
-        { VERIFY_BASE_URL: `http://localhost:${PORTS.base}` },
-      ),
-      '기준 화면 찍기',
-    );
-    const status = run(
-      [...PLAYWRIGHT_COMMAND, 'test', '-c', PLAYWRIGHT_CONFIG],
-      ROOT,
-      { VERIFY_BASE_URL: `http://localhost:${PORTS.current}` },
-    );
-    const verdict =
-      status === 0
-        ? '모든 화면이 기준과 같습니다'
-        : '기준과 다른 화면이 있습니다 — 리포트에서 차이를 보고 의도한 변화인지 판단하세요';
-    console.log(
-      `\n[verify] 기준 ${BASE_REF}(${sha.slice(0, SHORT_SHA_LENGTH)}) 대비: ${verdict}`,
-    );
-    console.log(
-      `[verify] 리포트: ${path.join(VERIFY_DIR, 'report', 'index.html')}`,
-    );
-    process.exitCode = status;
-  } finally {
-    servers.forEach(stopServer);
-  }
+  const status = await compareScreens().finally(() =>
+    servers.forEach(stopServer),
+  );
+  process.exitCode = status;
+  const isPassed = status === 0;
+  if (isPassed) return reportPassed(sha);
+  reportDiffered(sha);
 }
 
 main().catch((error) => {
