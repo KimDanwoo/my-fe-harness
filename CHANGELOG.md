@@ -9,6 +9,8 @@
 
 - **verify-gate가 pytest를 검증으로 인정** — 커밋 전에 `pytest`(`uv run pytest`, `python -m pytest` 포함)를 돌렸으면 통과한다.
   지금까지는 JS 계열 명령만 알아봐서 Python 저장소에서는 테스트를 돌려도 막혔다.
+  `pip install pytest`, `grep pytest`, `pytest.ini`처럼 실행이 아닌 명령은 검증으로 치지 않는다.
+  `poetry run`·`pdm run`·`pipenv run`과 앞에 환경변수를 붙인 형태도 인정한다.
 
 ## [0.9.0] - 2026-12-01
 
