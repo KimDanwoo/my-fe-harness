@@ -41,6 +41,12 @@ test('마지막 커밋 뒤에 verify 스킬·테스트를 돌렸으면 통과', 
   assert.equal(gate(commit([['Bash', { command: 'pnpm e2e --project=guest' }]])).decision, 'allow')
 })
 
+test('pytest를 돌렸으면 통과 — 바로 실행, uv run, python -m 모두', () => {
+  assert.equal(gate(commit([['Bash', { command: 'pytest -q' }]])).decision, 'allow')
+  assert.equal(gate(commit([['Bash', { command: 'cd repo && uv run pytest -q 2>&1 | tail -1' }]])).decision, 'allow')
+  assert.equal(gate(commit([['Bash', { command: 'python -m pytest tests/' }]])).decision, 'allow')
+})
+
 test('검증한 뒤 커밋했으면 다음 커밋 전에 다시 검증해야 한다', () => {
   const calls = [['Bash', { command: 'pnpm test' }], ['Bash', { command: 'git commit -m "a"' }]]
   assert.equal(gate(commit(calls)).decision, 'deny')
