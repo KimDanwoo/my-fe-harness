@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- **verify-gate가 pytest를 검증으로 인정** — 커밋 전에 `pytest`(`uv run pytest`, `python -m pytest` 포함)를 돌렸으면 통과한다.
+  지금까지는 JS 계열 명령만 알아봐서 Python 저장소에서는 테스트를 돌려도 막혔다.
+
 ## [0.9.0] - 2026-12-01
 
 ### Added

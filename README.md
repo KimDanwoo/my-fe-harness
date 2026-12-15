@@ -294,7 +294,7 @@ npx github:KimDanwoo/my-fe-harness guard
 
 | 대상 | 하는 일 | 모드 변수 |
 |---|---|---|
-| `git commit` | 이 세션이 마지막 커밋 뒤로 검증(verify 스킬·`pnpm verify`/`test`/`e2e`·playwright·vitest)을 돌렸는지 트랜스크립트로 확인. 커밋 메시지에 `Verified: none — 이유`를 쓰면 통과 | `MY_FE_HARNESS_VERIFY_GATE` |
+| `git commit` | 이 세션이 마지막 커밋 뒤로 검증(verify 스킬·`pnpm verify`/`test`/`e2e`·playwright·vitest·pytest)을 돌렸는지 트랜스크립트로 확인. 커밋 메시지에 `Verified: none — 이유`를 쓰면 통과 | `MY_FE_HARNESS_VERIFY_GATE` |
 | `gh pr create`(`gh pr new`) | 이 세션이 마지막 PR 생성 뒤로 **독립 리뷰**를 받았는지 확인 — `code-reviewer` 에이전트 호출, `code-review` 스킬, `ask-codex.py` 실행. PR 본문에 `Reviewed: none — 이유`를 쓰면 통과 | `MY_FE_HARNESS_REVIEW_GATE` |
 | 검사 파일 편집 | `eslint.config.*`·`scripts/check-*`·`lintLocks.test.*`·`.claude/hooks/`·`.claude/settings.json`을 고치려면 사용자 승인(ask) | `MY_FE_HARNESS_VERIFY_GATE` |
 

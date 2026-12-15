@@ -16,7 +16,7 @@ const GIT_COMMIT = /\bgit\b[^\n|;&]*\bcommit\b/
 const AMEND_ONLY = /--amend\b.*--no-edit\b|--no-edit\b.*--amend\b/
 const UNVERIFIED_STAMP = /Verified:\s*none/i
 const VERIFY_SKILL = /(^|:)verify$/
-const VERIFY_COMMAND = /\b(?:pnpm|npm|yarn|bun)\s+(?:-s\s+|run\s+)*(?:verify|test|e2e)\b|\bplaywright\s+test\b|\bvitest\b|\bnode\s+--test\b/
+const VERIFY_COMMAND = /\b(?:pnpm|npm|yarn|bun)\s+(?:-s\s+|run\s+)*(?:verify|test|e2e)\b|\bplaywright\s+test\b|\bvitest\b|\bnode\s+--test\b|\bpytest\b/
 const GH_PR_CREATE = /(?:^|[;&|(\n])\s*gh(?:\s+(?:-R|--repo)(?:\s+|=)\S+)*\s+pr\s+(?:create|new)\b/
 const UNREVIEWED_STAMP = /Reviewed:\s*none/i
 const REVIEW_AGENT = /(^|:)code-reviewer$/
