@@ -16,7 +16,9 @@ const GIT_COMMIT = /\bgit\b[^\n|;&]*\bcommit\b/
 const AMEND_ONLY = /--amend\b.*--no-edit\b|--no-edit\b.*--amend\b/
 const UNVERIFIED_STAMP = /Verified:\s*none/i
 const VERIFY_SKILL = /(^|:)verify$/
-const VERIFY_COMMAND = /\b(?:pnpm|npm|yarn|bun)\s+(?:-s\s+|run\s+)*(?:verify|test|e2e)\b|\bplaywright\s+test\b|\bvitest\b|\bnode\s+--test\b|\bpytest\b/
+const JS_VERIFY_COMMAND = /\b(?:pnpm|npm|yarn|bun)\s+(?:-s\s+|run\s+)*(?:verify|test|e2e)\b|\bplaywright\s+test\b|\bvitest\b|\bnode\s+--test\b/
+const PYTEST_COMMAND = /(?:(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*|\b(?:uv|poetry|pdm|pipenv)\s+run\s+|\bpython3?\s+-m\s+)pytest\b(?![-\w.])/
+const VERIFY_COMMANDS = [JS_VERIFY_COMMAND, PYTEST_COMMAND]
 const GH_PR_CREATE = /(?:^|[;&|(\n])\s*gh(?:\s+(?:-R|--repo)(?:\s+|=)\S+)*\s+pr\s+(?:create|new)\b/
 const UNREVIEWED_STAMP = /Reviewed:\s*none/i
 const REVIEW_AGENT = /(^|:)code-reviewer$/
@@ -38,7 +40,7 @@ const isBashMatching = (call, pattern) => call.name === 'Bash' && pattern.test(c
 
 function isVerification(call) {
   if (call.name === 'Skill') return VERIFY_SKILL.test(call.input?.skill ?? '')
-  return isBashMatching(call, VERIFY_COMMAND)
+  return VERIFY_COMMANDS.some((pattern) => isBashMatching(call, pattern))
 }
 
 function isReview(call) {

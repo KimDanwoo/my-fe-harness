@@ -45,6 +45,13 @@ test('pytest를 돌렸으면 통과 — 바로 실행, uv run, python -m 모두'
   assert.equal(gate(commit([['Bash', { command: 'pytest -q' }]])).decision, 'allow')
   assert.equal(gate(commit([['Bash', { command: 'cd repo && uv run pytest -q 2>&1 | tail -1' }]])).decision, 'allow')
   assert.equal(gate(commit([['Bash', { command: 'python -m pytest tests/' }]])).decision, 'allow')
+  assert.equal(gate(commit([['Bash', { command: 'DATABASE_URL=sqlite:// poetry run pytest' }]])).decision, 'allow')
+  assert.equal(gate(commit([['Bash', { command: 'ruff check . && CI=1 pytest' }]])).decision, 'allow')
+})
+
+test('pytest를 설치·검색·열람만 한 명령은 검증으로 치지 않는다', () => {
+  const NOT_A_TEST_RUN = ['pip install pytest', 'uv add --dev pytest', 'pip install pytest-cov', 'grep -r pytest .', 'cat pytest.ini', 'echo pytest', 'pytest-watch']
+  for (const command of NOT_A_TEST_RUN) assert.equal(gate(commit([['Bash', { command }]])).decision, 'deny', command)
 })
 
 test('검증한 뒤 커밋했으면 다음 커밋 전에 다시 검증해야 한다', () => {
